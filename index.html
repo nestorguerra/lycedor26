@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RehabTrack — Seguimiento del Dolor</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F7F6F3;
+  --card: #FFFFFF;
+  --primary: #1B6B5A;
+  --primary-light: #E8F5F0;
+  --primary-dark: #134D40;
+  --accent: #E8764E;
+  --accent-light: #FFF0EB;
+  --text: #1A1A1A;
+  --text-secondary: #6B7280;
+  --text-light: #9CA3AF;
+  --border: #E5E7EB;
+  --danger: #DC2626;
+  --danger-light: #FEF2F2;
+  --warning: #F59E0B;
+  --warning-light: #FFFBEB;
+  --success: #10B981;
+  --success-light: #ECFDF5;
+  --blue: #3B82F6;
+  --blue-light: #EFF6FF;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow: 0 2px 8px rgba(0,0,0,0.06);
+  --shadow-lg: 0 8px 24px rgba(0,0,0,0.08);
+  --shadow-xl: 0 16px 48px rgba(0,0,0,0.1);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-xs: 8px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  max-width: 430px;
+  margin: 0 auto;
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 0; }
+
+/* ===== SPLASH ===== */
+.splash {
+  position: fixed; inset: 0; z-index: 9999;
+  background: linear-gradient(160deg, #1B6B5A 0%, #134D40 50%, #0D3830 100%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+  max-width: 430px; margin: 0 auto;
+}
+.splash.hide { opacity: 0; transform: scale(1.05); pointer-events: none; }
+.splash-logo {
+  width: 80px; height: 80px; border-radius: 24px;
+  background: rgba(255,255,255,0.15); backdrop-filter: blur(20px);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px; margin-bottom: 20px;
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0.2); }
+  50% { box-shadow: 0 0 0 16px rgba(255,255,255,0); }
+}
+.splash h1 {
+  font-family: 'DM Serif Display', serif;
+  color: #fff; font-size: 28px; letter-spacing: -0.5px;
+}
+.splash p { color: rgba(255,255,255,0.6); font-size: 14px; margin-top: 6px; font-weight: 300; }
+.splash-loader {
+  width: 120px; height: 3px; background: rgba(255,255,255,0.1);
+  border-radius: 4px; margin-top: 40px; overflow: hidden;
+}
+.splash-loader-bar {
+  height: 100%; width: 0; background: rgba(255,255,255,0.6);
+  border-radius: 4px; animation: load-bar 1.8s ease-in-out forwards;
+}
+@keyframes load-bar { to { width: 100%; } }
+
+/* ===== ROLE SELECTOR ===== */
+.role-select {
+  position: fixed; inset: 0; z-index: 8888;
+  background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 40px 24px;
+  max-width: 430px; margin: 0 auto;
+  transition: opacity 0.4s ease; 
+}
+.role-select.hide { opacity: 0; pointer-events: none; }
+.role-select h2 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 26px; margin-bottom: 8px; text-align: center;
+}
+.role-select p { color: var(--text-secondary); font-size: 14px; margin-bottom: 36px; text-align: center; }
+.role-cards { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+.role-card {
+  background: var(--card); border-radius: var(--radius); padding: 24px;
+  border: 2px solid transparent; cursor: pointer;
+  transition: all 0.3s ease; box-shadow: var(--shadow);
+  display: flex; align-items: center; gap: 18px;
+}
+.role-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.role-card:active { transform: scale(0.98); }
+.role-icon {
+  width: 56px; height: 56px; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; flex-shrink: 0;
+}
+.role-icon.patient { background: var(--primary-light); }
+.role-icon.doctor { background: var(--blue-light); }
+.role-card h3 { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+.role-card span { font-size: 13px; color: var(--text-secondary); line-height: 1.4; }
+
+/* ===== APP SHELL ===== */
+.app { display: none; flex-direction: column; min-height: 100vh; padding-bottom: 90px; }
+.app.active { display: flex; animation: fadeUp 0.5s ease; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Header */
+.header {
+  padding: 16px 20px 12px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(247,246,243,0.85); backdrop-filter: blur(20px);
+}
+.header-left { display: flex; align-items: center; gap: 12px; }
+.avatar {
+  width: 42px; height: 42px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 700; color: #fff;
+}
+.avatar.patient-av { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); }
+.avatar.doctor-av { background: linear-gradient(135deg, var(--blue), #2563EB); }
+.header-greeting { font-size: 13px; color: var(--text-secondary); font-weight: 400; }
+.header-name { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+.header-actions { display: flex; gap: 8px; }
+.header-btn {
+  width: 40px; height: 40px; border-radius: 12px; border: none;
+  background: var(--card); box-shadow: var(--shadow-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; cursor: pointer; transition: all 0.2s;
+}
+.header-btn:active { transform: scale(0.92); }
+.switch-role {
+  padding: 8px 14px; border-radius: 20px; border: 1.5px solid var(--border);
+  background: var(--card); font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s; color: var(--text-secondary);
+}
+.switch-role:active { transform: scale(0.95); }
+
+/* Content */
+.content { padding: 0 20px; flex: 1; }
+
+/* Section title */
+.section-title {
+  font-size: 13px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1px; color: var(--text-light); margin: 24px 0 12px;
+}
+
+/* Cards */
+.card {
+  background: var(--card); border-radius: var(--radius); padding: 20px;
+  box-shadow: var(--shadow-sm); margin-bottom: 12px;
+  transition: all 0.2s;
+}
+.card:active { transform: scale(0.985); }
+
+/* ===== PATIENT: PAIN INPUT ===== */
+.pain-score-card { text-align: center; padding: 28px 20px; }
+.pain-question { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.pain-sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 20px; }
+.pain-number {
+  font-family: 'DM Serif Display', serif;
+  font-size: 72px; line-height: 1;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin-bottom: 4px; transition: all 0.3s;
+}
+.pain-label { font-size: 14px; font-weight: 600; margin-bottom: 20px; }
+.pain-label.low { color: var(--success); }
+.pain-label.mid { color: var(--warning); }
+.pain-label.high { color: var(--danger); }
+
+.pain-slider-wrap { padding: 0 8px; margin-bottom: 8px; }
+.pain-slider {
+  -webkit-appearance: none; width: 100%; height: 8px;
+  border-radius: 4px; outline: none;
+  background: linear-gradient(90deg, #10B981 0%, #F59E0B 50%, #DC2626 100%);
+}
+.pain-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 32px; height: 32px;
+  border-radius: 50%; background: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15), 0 0 0 3px var(--primary);
+  cursor: pointer; transition: box-shadow 0.2s;
+}
+.pain-slider::-webkit-slider-thumb:active {
+  box-shadow: 0 2px 12px rgba(0,0,0,0.2), 0 0 0 5px var(--primary);
+}
+.pain-scale-labels {
+  display: flex; justify-content: space-between;
+  font-size: 11px; color: var(--text-light); padding: 0 4px;
+}
+
+/* Body Map */
+.body-map-card { padding: 20px; }
+.body-map-title { font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+.body-zones {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+}
+.body-zone {
+  padding: 12px 8px; border-radius: var(--radius-xs);
+  border: 1.5px solid var(--border); text-align: center;
+  font-size: 12px; font-weight: 500; cursor: pointer;
+  transition: all 0.2s; background: var(--card);
+}
+.body-zone .zone-icon { font-size: 22px; margin-bottom: 4px; display: block; }
+.body-zone.selected {
+  border-color: var(--primary); background: var(--primary-light);
+  color: var(--primary-dark); font-weight: 600;
+}
+.body-zone:active { transform: scale(0.95); }
+
+/* Pain Type */
+.pain-types { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.pain-type {
+  padding: 8px 16px; border-radius: 20px;
+  border: 1.5px solid var(--border); font-size: 13px;
+  font-weight: 500; cursor: pointer; transition: all 0.2s;
+  background: var(--card);
+}
+.pain-type.selected { border-color: var(--accent); background: var(--accent-light); color: var(--accent); font-weight: 600; }
+.pain-type:active { transform: scale(0.95); }
+
+/* Notes */
+.notes-area {
+  width: 100%; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+  padding: 14px; font-family: inherit; font-size: 14px;
+  resize: none; height: 80px; outline: none; transition: border-color 0.2s;
+  background: var(--bg);
+}
+.notes-area:focus { border-color: var(--primary); }
+.notes-area::placeholder { color: var(--text-light); }
+
+/* Submit btn */
+.submit-btn {
+  width: 100%; padding: 16px; border: none; border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: #fff; font-size: 16px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s; margin-top: 8px;
+  box-shadow: 0 4px 12px rgba(27,107,90,0.3);
+  font-family: inherit;
+}
+.submit-btn:active { transform: scale(0.97); box-shadow: 0 2px 6px rgba(27,107,90,0.3); }
+.submit-btn:disabled { opacity: 0.5; cursor: default; }
+
+/* ===== PATIENT: Quick Stats ===== */
+.quick-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.stat-card {
+  background: var(--card); border-radius: var(--radius-sm); padding: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.stat-icon { font-size: 24px; margin-bottom: 8px; }
+.stat-value { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
+.stat-label { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.stat-change { font-size: 11px; font-weight: 600; margin-top: 4px; }
+.stat-change.good { color: var(--success); }
+.stat-change.bad { color: var(--danger); }
+
+/* ===== CHART ===== */
+.chart-card { padding: 20px; }
+.chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.chart-title { font-size: 15px; font-weight: 700; }
+.chart-period {
+  font-size: 12px; padding: 6px 12px; border-radius: 20px;
+  background: var(--bg); color: var(--text-secondary); font-weight: 600;
+  border: none; cursor: pointer;
+}
+.chart-area { height: 180px; position: relative; }
+.chart-svg { width: 100%; height: 100%; }
+.chart-bar {
+  rx: 4; transition: all 0.3s ease;
+}
+.chart-bar:hover { opacity: 0.8; }
+.chart-labels {
+  display: flex; justify-content: space-between; margin-top: 8px;
+  font-size: 11px; color: var(--text-light);
+}
+
+/* ===== Medication Tracker ===== */
+.med-item {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 0; border-bottom: 1px solid var(--border);
+}
+.med-item:last-child { border: none; }
+.med-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+.med-info { flex: 1; }
+.med-name { font-size: 14px; font-weight: 600; }
+.med-dose { font-size: 12px; color: var(--text-secondary); }
+.med-check {
+  width: 36px; height: 36px; border-radius: 10px;
+  border: 2px solid var(--border); background: transparent;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all 0.2s; font-size: 16px;
+}
+.med-check.taken { border-color: var(--success); background: var(--success); color: #fff; }
+
+/* ===== Exercise Log ===== */
+.exercise-item {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 0; border-bottom: 1px solid var(--border);
+}
+.exercise-item:last-child { border: none; }
+.exercise-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.exercise-info { flex: 1; }
+.exercise-name { font-size: 14px; font-weight: 600; }
+.exercise-detail { font-size: 12px; color: var(--text-secondary); }
+.exercise-status {
+  padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 600;
+}
+.exercise-status.done { background: var(--success-light); color: var(--success); }
+.exercise-status.pending { background: var(--warning-light); color: var(--warning); }
+
+/* ===== DOCTOR VIEW ===== */
+.patient-list-item {
+  display: flex; align-items: center; gap: 14px; padding: 16px;
+  background: var(--card); border-radius: var(--radius-sm);
+  margin-bottom: 8px; box-shadow: var(--shadow-sm);
+  cursor: pointer; transition: all 0.2s;
+}
+.patient-list-item:active { transform: scale(0.98); }
+.patient-avatar {
+  width: 48px; height: 48px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 700; color: #fff;
+}
+.patient-info { flex: 1; }
+.patient-name-row { display: flex; align-items: center; gap: 8px; }
+.patient-name { font-size: 15px; font-weight: 700; }
+.patient-detail { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.alert-badge {
+  padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 700;
+}
+.alert-badge.critical { background: var(--danger-light); color: var(--danger); }
+.alert-badge.stable { background: var(--success-light); color: var(--success); }
+.alert-badge.watch { background: var(--warning-light); color: var(--warning); }
+.pain-trend-mini { font-size: 12px; font-weight: 600; }
+
+/* Doctor detail */
+.detail-back {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 14px; font-weight: 600; color: var(--primary);
+  cursor: pointer; background: none; border: none;
+  padding: 8px 0; margin-bottom: 8px; font-family: inherit;
+}
+.detail-back:active { opacity: 0.6; }
+.patient-detail-header {
+  display: flex; align-items: center; gap: 16px;
+  margin-bottom: 20px;
+}
+.patient-detail-avatar {
+  width: 60px; height: 60px; border-radius: 18px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; font-weight: 700; color: #fff;
+}
+.patient-detail-name { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+.patient-detail-meta { font-size: 13px; color: var(--text-secondary); }
+.patient-detail-tags { display: flex; gap: 6px; margin-top: 6px; }
+.detail-tag {
+  padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;
+  background: var(--bg);
+}
+
+/* Doctor stats grid */
+.doc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.doc-stat {
+  background: var(--card); border-radius: var(--radius-xs); padding: 14px 10px;
+  text-align: center; box-shadow: var(--shadow-sm);
+}
+.doc-stat-value { font-size: 22px; font-weight: 800; }
+.doc-stat-label { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+/* Timeline */
+.timeline-item {
+  display: flex; gap: 14px; padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.timeline-item:last-child { border: none; }
+.timeline-time { font-size: 12px; color: var(--text-light); width: 50px; flex-shrink: 0; padding-top: 2px; }
+.timeline-content { flex: 1; }
+.timeline-event { font-size: 14px; font-weight: 500; }
+.timeline-detail { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+/* Doctor notes */
+.doc-notes-area {
+  width: 100%; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+  padding: 14px; font-family: inherit; font-size: 14px;
+  resize: none; height: 100px; outline: none; background: var(--bg);
+  transition: border-color 0.2s;
+}
+.doc-notes-area:focus { border-color: var(--blue); }
+.doc-notes-area::placeholder { color: var(--text-light); }
+.doc-note-btn {
+  padding: 12px 24px; border: none; border-radius: var(--radius-xs);
+  background: var(--blue); color: #fff; font-size: 14px; font-weight: 600;
+  cursor: pointer; margin-top: 10px; transition: all 0.2s; font-family: inherit;
+}
+.doc-note-btn:active { transform: scale(0.97); }
+
+/* ===== NAV BAR ===== */
+.nav {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 430px;
+  background: rgba(255,255,255,0.92); backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: space-around; align-items: center;
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+  z-index: 200;
+}
+.nav-item {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 3px; padding: 8px 16px; border: none; background: none;
+  cursor: pointer; transition: all 0.2s;
+  border-radius: 12px; font-family: inherit;
+}
+.nav-item .nav-icon { font-size: 22px; transition: transform 0.2s; }
+.nav-item .nav-label { font-size: 10px; font-weight: 600; color: var(--text-light); }
+.nav-item.active .nav-icon { transform: scale(1.1); }
+.nav-item.active .nav-label { color: var(--primary); }
+.nav-item.active { background: var(--primary-light); }
+.nav-item:active { transform: scale(0.9); }
+
+/* ===== MODAL / Toast ===== */
+.toast {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+  background: var(--text); color: #fff; padding: 14px 24px;
+  border-radius: 14px; font-size: 14px; font-weight: 600;
+  box-shadow: var(--shadow-xl); z-index: 9000;
+  opacity: 0; transition: all 0.4s ease; pointer-events: none;
+  max-width: 380px; text-align: center;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ===== MOOD SELECTOR ===== */
+.mood-selector { display: flex; gap: 10px; justify-content: center; margin: 12px 0; }
+.mood-btn {
+  width: 52px; height: 52px; border-radius: 16px;
+  border: 2px solid var(--border); background: var(--card);
+  font-size: 26px; cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center;
+}
+.mood-btn.selected { border-color: var(--primary); background: var(--primary-light); transform: scale(1.1); }
+.mood-btn:active { transform: scale(0.9); }
+
+/* Tabs */
+.tabs { display: flex; gap: 4px; background: var(--bg); border-radius: 12px; padding: 4px; margin-bottom: 16px; }
+.tab {
+  flex: 1; padding: 10px; border: none; border-radius: 10px;
+  background: transparent; font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s; font-family: inherit;
+  color: var(--text-secondary);
+}
+.tab.active { background: var(--card); color: var(--text); box-shadow: var(--shadow-sm); }
+
+/* Animations */
+.fade-in { animation: fadeIn 0.4s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Page transitions */
+.page { display: none; }
+.page.active { display: block; animation: fadeUp 0.35s ease; }
+
+/* Alert card doctor */
+.alert-card {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px; border-radius: var(--radius-xs); margin-bottom: 8px;
+}
+.alert-card.urgent { background: var(--danger-light); }
+.alert-card.info { background: var(--blue-light); }
+.alert-card.warn { background: var(--warning-light); }
+.alert-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+.alert-text { font-size: 13px; font-weight: 500; line-height: 1.5; }
+.alert-time { font-size: 11px; color: var(--text-light); margin-top: 4px; }
+
+/* Adherence bar */
+.adherence-bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin: 8px 0; }
+.adherence-fill { height: 100%; border-radius: 4px; transition: width 1s ease; }
+
+/* Empty state */
+.empty-state { text-align: center; padding: 40px 20px; }
+.empty-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-text { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.empty-sub { font-size: 13px; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+
+<!-- Splash Screen -->
+<div class="splash" id="splash">
+  <div class="splash-logo">🩺</div>
+  <h1>RehabTrack</h1>
+  <p>Seguimiento inteligente del dolor</p>
+  <div class="splash-loader"><div class="splash-loader-bar"></div></div>
+</div>
+
+<!-- Role Selection -->
+<div class="role-select" id="roleSelect" style="display:none;">
+  <h2>Bienvenido a RehabTrack</h2>
+  <p>Selecciona tu perfil para comenzar</p>
+  <div class="role-cards">
+    <div class="role-card" onclick="selectRole('patient')">
+      <div class="role-icon patient">🧑</div>
+      <div>
+        <h3>Soy Paciente</h3>
+        <span>Registra tu dolor, medicación y ejercicios. Sigue tu evolución día a día.</span>
+      </div>
+    </div>
+    <div class="role-card" onclick="selectRole('doctor')">
+      <div class="role-icon doctor">👨‍⚕️</div>
+      <div>
+        <h3>Soy Profesional</h3>
+        <span>Monitoriza pacientes, revisa tendencias y ajusta tratamientos.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ==================== PATIENT APP ==================== -->
+<div class="app" id="patientApp">
+  <div class="header">
+    <div class="header-left">
+      <div class="avatar patient-av">CM</div>
+      <div>
+        <div class="header-greeting" id="patientGreeting">Buenos días</div>
+        <div class="header-name">Carlos M.</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="switch-role" onclick="switchRole()">👨‍⚕️ Médico</button>
+      <button class="header-btn" onclick="showToast('Notificaciones próximamente')">🔔</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- Patient Pages -->
+    <div class="page active" id="p-home">
+      <!-- Pain Input -->
+      <div class="card pain-score-card">
+        <div class="pain-question">¿Cómo es tu dolor ahora?</div>
+        <div class="pain-sub">Desliza para indicar la intensidad</div>
+        <div class="pain-number" id="painNumber">4</div>
+        <div class="pain-label mid" id="painLabel">Dolor moderado</div>
+        <div class="pain-slider-wrap">
+          <input type="range" class="pain-slider" id="painSlider" min="0" max="10" value="4" oninput="updatePain(this.value)">
+        </div>
+        <div class="pain-scale-labels"><span>Sin dolor</span><span>Máximo</span></div>
+      </div>
+
+      <!-- Body Zone -->
+      <div class="card body-map-card">
+        <div class="body-map-title">📍 ¿Dónde te duele?</div>
+        <div class="body-zones" id="bodyZones">
+          <div class="body-zone" onclick="toggleZone(this)"><span class="zone-icon">🦴</span>Cervical</div>
+          <div class="body-zone" onclick="toggleZone(this)"><span class="zone-icon">💪</span>Hombro</div>
+          <div class="body-zone" onclick="toggleZone(this)"><span class="zone-icon">🤚</span>Mano</div>
+          <div class="body-zone" onclick="toggleZone(this)"><span class="zone-icon">🦵</span>Rodilla</div>
+          <div class="body-zone" onclick="toggleZone(this)"><span class="zone-icon">🦶</span>Tobillo</div>
+          <div class="body-zone selected" onclick="toggleZone(this)"><span class="zone-icon">🔙</span>Lumbar</div>
+          <div class="body-zone" onclick="toggleZone(this)"><span class="zone-icon">🦿</span>Cadera</div>
+          <div class="body-zone" onclick="toggleZone(this)"><span class="zone-icon">🖐️</span>Codo</div>
+          <div class="body-zone" onclick="toggleZone(this)"><span class="zone-icon">🫁</span>Torácica</div>
+        </div>
+      </div>
+
+      <!-- Pain Type -->
+      <div class="card">
+        <div class="body-map-title">⚡ Tipo de dolor</div>
+        <div class="pain-types" id="painTypes">
+          <div class="pain-type selected" onclick="togglePainType(this)">Punzante</div>
+          <div class="pain-type" onclick="togglePainType(this)">Ardor</div>
+          <div class="pain-type" onclick="togglePainType(this)">Presión</div>
+          <div class="pain-type" onclick="togglePainType(this)">Eléctrico</div>
+          <div class="pain-type" onclick="togglePainType(this)">Sordo</div>
+          <div class="pain-type" onclick="togglePainType(this)">Palpitante</div>
+          <div class="pain-type" onclick="togglePainType(this)">Hormigueo</div>
+          <div class="pain-type" onclick="togglePainType(this)">Rigidez</div>
+        </div>
+      </div>
+
+      <!-- Mood -->
+      <div class="card">
+        <div class="body-map-title">🧠 ¿Cómo te sientes hoy?</div>
+        <div class="mood-selector">
+          <button class="mood-btn" onclick="selectMood(this)" data-mood="great">😊</button>
+          <button class="mood-btn selected" onclick="selectMood(this)" data-mood="ok">😐</button>
+          <button class="mood-btn" onclick="selectMood(this)" data-mood="low">😔</button>
+          <button class="mood-btn" onclick="selectMood(this)" data-mood="bad">😣</button>
+          <button class="mood-btn" onclick="selectMood(this)" data-mood="awful">😢</button>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div class="card">
+        <div class="body-map-title">📝 Notas adicionales</div>
+        <textarea class="notes-area" id="patientNotes" placeholder="¿Qué actividad empeora/mejora el dolor? ¿Algo que quieras contarle a tu médico?"></textarea>
+      </div>
+
+      <button class="submit-btn" onclick="submitEntry()">
+        ✓ Registrar entrada de dolor
+      </button>
+    </div>
+
+    <!-- Patient: Progress -->
+    <div class="page" id="p-progress">
+      <div class="section-title">Resumen semanal</div>
+      <div class="quick-stats">
+        <div class="stat-card">
+          <div class="stat-icon">📊</div>
+          <div class="stat-value">4.2</div>
+          <div class="stat-label">Media dolor</div>
+          <div class="stat-change good">↓ 1.3 vs semana anterior</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🏆</div>
+          <div class="stat-value">12</div>
+          <div class="stat-label">Días registro</div>
+          <div class="stat-change good">Racha activa</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💊</div>
+          <div class="stat-value">87%</div>
+          <div class="stat-label">Adherencia med.</div>
+          <div class="stat-change good">↑ 12% mejora</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🏃</div>
+          <div class="stat-value">5/7</div>
+          <div class="stat-label">Ejercicios</div>
+          <div class="stat-change good">Buen ritmo</div>
+        </div>
+      </div>
+
+      <div class="section-title">Evolución del dolor</div>
+      <div class="card chart-card">
+        <div class="chart-header">
+          <span class="chart-title">Últimos 7 días</span>
+          <button class="chart-period" onclick="showToast('Cambiar período próximamente')">Semana ▾</button>
+        </div>
+        <div class="chart-area">
+          <svg class="chart-svg" viewBox="0 0 350 160" id="painChart"></svg>
+        </div>
+        <div class="chart-labels" id="chartLabels"></div>
+      </div>
+
+      <div class="section-title">Patrón por hora</div>
+      <div class="card" style="padding:16px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+          <span style="font-size:13px;font-weight:600">🌅 Mañana</span>
+          <span style="font-size:13px;font-weight:700;color:var(--warning)">5.1</span>
+        </div>
+        <div class="adherence-bar"><div class="adherence-fill" style="width:51%;background:var(--warning)"></div></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;margin-top:12px">
+          <span style="font-size:13px;font-weight:600">☀️ Mediodía</span>
+          <span style="font-size:13px;font-weight:700;color:var(--success)">3.2</span>
+        </div>
+        <div class="adherence-bar"><div class="adherence-fill" style="width:32%;background:var(--success)"></div></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;margin-top:12px">
+          <span style="font-size:13px;font-weight:600">🌙 Noche</span>
+          <span style="font-size:13px;font-weight:700;color:var(--danger)">6.4</span>
+        </div>
+        <div class="adherence-bar"><div class="adherence-fill" style="width:64%;background:var(--danger)"></div></div>
+      </div>
+    </div>
+
+    <!-- Patient: Medication & Exercises -->
+    <div class="page" id="p-treatment">
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab(this,'med-section')">💊 Medicación</button>
+        <button class="tab" onclick="switchTab(this,'ex-section')">🏋️ Ejercicios</button>
+      </div>
+
+      <div id="med-section">
+        <div class="card">
+          <div id="medList">
+            <div class="med-item">
+              <div class="med-dot" style="background:var(--blue)"></div>
+              <div class="med-info">
+                <div class="med-name">Ibuprofeno 600mg</div>
+                <div class="med-dose">Cada 8h · Con comida</div>
+              </div>
+              <button class="med-check taken" onclick="toggleMed(this)">✓</button>
+            </div>
+            <div class="med-item">
+              <div class="med-dot" style="background:var(--accent)"></div>
+              <div class="med-info">
+                <div class="med-name">Pregabalina 75mg</div>
+                <div class="med-dose">Cada 12h · Noche</div>
+              </div>
+              <button class="med-check" onclick="toggleMed(this)"></button>
+            </div>
+            <div class="med-item">
+              <div class="med-dot" style="background:var(--success)"></div>
+              <div class="med-info">
+                <div class="med-name">Paracetamol 1g</div>
+                <div class="med-dose">Si dolor &gt; 6 · Max 3/día</div>
+              </div>
+              <button class="med-check" onclick="toggleMed(this)"></button>
+            </div>
+            <div class="med-item">
+              <div class="med-dot" style="background:var(--primary)"></div>
+              <div class="med-info">
+                <div class="med-name">Diazepam 5mg</div>
+                <div class="med-dose">Noche · Relajante muscular</div>
+              </div>
+              <button class="med-check taken" onclick="toggleMed(this)">✓</button>
+            </div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--text-light);text-align:center;margin-top:8px">
+          Adherencia hoy: 2 de 4 tomados
+        </div>
+      </div>
+
+      <div id="ex-section" style="display:none">
+        <div class="card" style="padding:16px">
+          <div class="exercise-item">
+            <div class="exercise-icon" style="background:var(--primary-light)">🧘</div>
+            <div class="exercise-info">
+              <div class="exercise-name">Estiramientos lumbares</div>
+              <div class="exercise-detail">3 series × 10 rep · 15 min</div>
+            </div>
+            <span class="exercise-status done">Hecho</span>
+          </div>
+          <div class="exercise-item">
+            <div class="exercise-icon" style="background:var(--blue-light)">🏊</div>
+            <div class="exercise-info">
+              <div class="exercise-name">Piscina terapéutica</div>
+              <div class="exercise-detail">30 min · Intensidad baja</div>
+            </div>
+            <span class="exercise-status pending">Pendiente</span>
+          </div>
+          <div class="exercise-item">
+            <div class="exercise-icon" style="background:var(--accent-light)">🚶</div>
+            <div class="exercise-info">
+              <div class="exercise-name">Caminata controlada</div>
+              <div class="exercise-detail">20 min · Terreno llano</div>
+            </div>
+            <span class="exercise-status pending">Pendiente</span>
+          </div>
+          <div class="exercise-item">
+            <div class="exercise-icon" style="background:var(--success-light)">💆</div>
+            <div class="exercise-info">
+              <div class="exercise-name">Respiración diafragmática</div>
+              <div class="exercise-detail">5 min · 3 veces al día</div>
+            </div>
+            <span class="exercise-status done">Hecho</span>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--text-light);text-align:center;margin-top:8px">
+          Progreso hoy: 2 de 4 completados
+        </div>
+      </div>
+    </div>
+
+    <!-- Patient: Profile -->
+    <div class="page" id="p-profile">
+      <div class="card" style="text-align:center;padding:28px">
+        <div class="avatar patient-av" style="width:64px;height:64px;font-size:24px;margin:0 auto 12px">CM</div>
+        <div style="font-size:18px;font-weight:800">Carlos Martínez</div>
+        <div style="font-size:13px;color:var(--text-secondary)">56 años · Rehabilitación lumbar</div>
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:center">
+          <span class="detail-tag">Hernia L4-L5</span>
+          <span class="detail-tag">Post-quirúrgico</span>
+        </div>
+      </div>
+
+      <div class="section-title">Mi equipo médico</div>
+      <div class="card" style="padding:16px">
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+          <div style="width:40px;height:40px;border-radius:12px;background:var(--blue-light);display:flex;align-items:center;justify-content:center;font-size:18px">👨‍⚕️</div>
+          <div style="flex:1"><div style="font-size:14px;font-weight:600">Dr. Miguel Fernández</div><div style="font-size:12px;color:var(--text-secondary)">Rehabilitador · Hospital La Paz</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 0">
+          <div style="width:40px;height:40px;border-radius:12px;background:var(--primary-light);display:flex;align-items:center;justify-content:center;font-size:18px">👩‍⚕️</div>
+          <div style="flex:1"><div style="font-size:14px;font-weight:600">Laura Sánchez</div><div style="font-size:12px;color:var(--text-secondary)">Fisioterapeuta</div></div>
+        </div>
+      </div>
+
+      <div class="section-title">Configuración</div>
+      <div class="card" style="padding:4px 16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)">
+          <span style="font-size:14px;font-weight:500">🔔 Recordatorios</span>
+          <span style="font-size:13px;color:var(--success);font-weight:600">Activos</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)">
+          <span style="font-size:14px;font-weight:500">📤 Compartir con médico</span>
+          <span style="font-size:13px;color:var(--success);font-weight:600">Sí</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0">
+          <span style="font-size:14px;font-weight:500">🌙 Modo oscuro</span>
+          <span style="font-size:13px;color:var(--text-light);font-weight:600">No</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Patient Nav -->
+  <div class="nav" id="patientNav">
+    <button class="nav-item active" onclick="navTo('p-home', this, 'patientNav')">
+      <span class="nav-icon">🏠</span><span class="nav-label">Registrar</span>
+    </button>
+    <button class="nav-item" onclick="navTo('p-progress', this, 'patientNav')">
+      <span class="nav-icon">📈</span><span class="nav-label">Progreso</span>
+    </button>
+    <button class="nav-item" onclick="navTo('p-treatment', this, 'patientNav')">
+      <span class="nav-icon">💊</span><span class="nav-label">Tratamiento</span>
+    </button>
+    <button class="nav-item" onclick="navTo('p-profile', this, 'patientNav')">
+      <span class="nav-icon">👤</span><span class="nav-label">Perfil</span>
+    </button>
+  </div>
+</div>
+
+<!-- ==================== DOCTOR APP ==================== -->
+<div class="app" id="doctorApp">
+  <div class="header">
+    <div class="header-left">
+      <div class="avatar doctor-av">MF</div>
+      <div>
+        <div class="header-greeting" id="doctorGreeting">Buenos días</div>
+        <div class="header-name">Dr. Fernández</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="switch-role" onclick="switchRole()">🧑 Paciente</button>
+      <button class="header-btn" onclick="showToast('3 alertas pendientes')">🔔</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- Doctor: Patient List -->
+    <div class="page active" id="d-patients">
+      <div class="section-title">Alertas activas</div>
+      <div class="alert-card urgent">
+        <span class="alert-icon">🚨</span>
+        <div>
+          <div class="alert-text">Carlos M. reportó dolor 8/10 anoche. Tercera vez esta semana con dolor severo.</div>
+          <div class="alert-time">Hace 2 horas</div>
+        </div>
+      </div>
+      <div class="alert-card warn">
+        <span class="alert-icon">⚠️</span>
+        <div>
+          <div class="alert-text">Ana R. no ha registrado dolor en 3 días. Posible abandono del seguimiento.</div>
+          <div class="alert-time">Hace 5 horas</div>
+        </div>
+      </div>
+
+      <div class="section-title">Mis pacientes (6)</div>
+      <div id="patientListContainer">
+        <div class="patient-list-item" onclick="showPatientDetail('carlos')">
+          <div class="patient-avatar" style="background:linear-gradient(135deg,#DC2626,#B91C1C)">CM</div>
+          <div class="patient-info">
+            <div class="patient-name-row">
+              <span class="patient-name">Carlos Martínez</span>
+              <span class="alert-badge critical">Alerta</span>
+            </div>
+            <div class="patient-detail">Hernia L4-L5 · Post-qx día 28</div>
+          </div>
+          <span class="pain-trend-mini" style="color:var(--danger)">↑ 6.2</span>
+        </div>
+        <div class="patient-list-item" onclick="showPatientDetail('ana')">
+          <div class="patient-avatar" style="background:linear-gradient(135deg,#F59E0B,#D97706)">AR</div>
+          <div class="patient-info">
+            <div class="patient-name-row">
+              <span class="patient-name">Ana Rodríguez</span>
+              <span class="alert-badge watch">Vigilar</span>
+            </div>
+            <div class="patient-detail">Prótesis rodilla · Semana 6</div>
+          </div>
+          <span class="pain-trend-mini" style="color:var(--warning)">— 4.1</span>
+        </div>
+        <div class="patient-list-item" onclick="showPatientDetail('pedro')">
+          <div class="patient-avatar" style="background:linear-gradient(135deg,#10B981,#059669)">PG</div>
+          <div class="patient-info">
+            <div class="patient-name-row">
+              <span class="patient-name">Pedro García</span>
+              <span class="alert-badge stable">Estable</span>
+            </div>
+            <div class="patient-detail">Esguince tobillo · Semana 3</div>
+          </div>
+          <span class="pain-trend-mini" style="color:var(--success)">↓ 2.8</span>
+        </div>
+        <div class="patient-list-item" onclick="showPatientDetail('lucia')">
+          <div class="patient-avatar" style="background:linear-gradient(135deg,#3B82F6,#2563EB)">LM</div>
+          <div class="patient-info">
+            <div class="patient-name-row">
+              <span class="patient-name">Lucía Moreno</span>
+              <span class="alert-badge stable">Estable</span>
+            </div>
+            <div class="patient-detail">Cervicalgia · Semana 8</div>
+          </div>
+          <span class="pain-trend-mini" style="color:var(--success)">↓ 3.1</span>
+        </div>
+        <div class="patient-list-item" onclick="showPatientDetail('marcos')">
+          <div class="patient-avatar" style="background:linear-gradient(135deg,#8B5CF6,#7C3AED)">MR</div>
+          <div class="patient-info">
+            <div class="patient-name-row">
+              <span class="patient-name">Marcos Ruiz</span>
+              <span class="alert-badge stable">Estable</span>
+            </div>
+            <div class="patient-detail">Hombro congelado · Semana 12</div>
+          </div>
+          <span class="pain-trend-mini" style="color:var(--success)">↓ 2.3</span>
+        </div>
+        <div class="patient-list-item" onclick="showPatientDetail('elena')">
+          <div class="patient-avatar" style="background:linear-gradient(135deg,#EC4899,#DB2777)">EL</div>
+          <div class="patient-info">
+            <div class="patient-name-row">
+              <span class="patient-name">Elena López</span>
+              <span class="alert-badge watch">Vigilar</span>
+            </div>
+            <div class="patient-detail">Fascitis plantar · Semana 4</div>
+          </div>
+          <span class="pain-trend-mini" style="color:var(--warning)">— 5.0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Doctor: Patient Detail -->
+    <div class="page" id="d-detail">
+      <button class="detail-back" onclick="backToList()">← Volver a pacientes</button>
+
+      <div class="patient-detail-header">
+        <div class="patient-detail-avatar" style="background:linear-gradient(135deg,#DC2626,#B91C1C)" id="detailAvatar">CM</div>
+        <div>
+          <div class="patient-detail-name" id="detailName">Carlos Martínez</div>
+          <div class="patient-detail-meta" id="detailMeta">56 años · Varón · 82kg</div>
+          <div class="patient-detail-tags">
+            <span class="detail-tag" id="detailTag1">Hernia L4-L5</span>
+            <span class="detail-tag" id="detailTag2">Post-quirúrgico</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="doc-stats">
+        <div class="doc-stat">
+          <div class="doc-stat-value" style="color:var(--danger)" id="detailPain">6.2</div>
+          <div class="doc-stat-label">Dolor medio</div>
+        </div>
+        <div class="doc-stat">
+          <div class="doc-stat-value" style="color:var(--success)" id="detailAdherence">87%</div>
+          <div class="doc-stat-label">Adherencia</div>
+        </div>
+        <div class="doc-stat">
+          <div class="doc-stat-value" style="color:var(--blue)" id="detailExercise">71%</div>
+          <div class="doc-stat-label">Ejercicios</div>
+        </div>
+      </div>
+
+      <div class="section-title">Tendencia del dolor (7d)</div>
+      <div class="card chart-card">
+        <div class="chart-area">
+          <svg class="chart-svg" viewBox="0 0 350 160" id="doctorPainChart"></svg>
+        </div>
+        <div class="chart-labels" id="doctorChartLabels"></div>
+      </div>
+
+      <div class="section-title">Registro reciente</div>
+      <div class="card" style="padding:12px 16px">
+        <div class="timeline-item">
+          <div class="timeline-time">09:15</div>
+          <div class="timeline-content">
+            <div class="timeline-event">🔴 Dolor 8/10 · Lumbar</div>
+            <div class="timeline-detail">Tipo: Punzante. "Me desperté con mucho dolor, peor que ayer"</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-time">08:30</div>
+          <div class="timeline-content">
+            <div class="timeline-event">💊 Ibuprofeno 600mg tomado</div>
+            <div class="timeline-detail">Dosis matinal · Con desayuno</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-time">Ayer</div>
+          <div class="timeline-content">
+            <div class="timeline-event">🏋️ Ejercicios: 2 de 4 completados</div>
+            <div class="timeline-detail">Faltó: piscina y caminata</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-time">Ayer</div>
+          <div class="timeline-content">
+            <div class="timeline-event">🟠 Dolor 6/10 → 🔴 8/10 nocturno</div>
+            <div class="timeline-detail">Empeoramiento nocturno recurrente</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">Medicación actual</div>
+      <div class="card" style="padding:12px 16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+          <div><div style="font-size:14px;font-weight:600">Ibuprofeno 600mg</div><div style="font-size:12px;color:var(--text-secondary)">c/8h</div></div>
+          <div style="text-align:right"><div style="font-size:13px;font-weight:700;color:var(--success)">92%</div><div style="font-size:11px;color:var(--text-light)">adherencia</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+          <div><div style="font-size:14px;font-weight:600">Pregabalina 75mg</div><div style="font-size:12px;color:var(--text-secondary)">c/12h</div></div>
+          <div style="text-align:right"><div style="font-size:13px;font-weight:700;color:var(--warning)">68%</div><div style="font-size:11px;color:var(--text-light)">adherencia</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0">
+          <div><div style="font-size:14px;font-weight:600">Paracetamol 1g</div><div style="font-size:12px;color:var(--text-secondary)">rescate</div></div>
+          <div style="text-align:right"><div style="font-size:13px;font-weight:700;color:var(--blue)">3 usos/sem</div><div style="font-size:11px;color:var(--text-light)">frecuencia</div></div>
+        </div>
+      </div>
+
+      <div class="section-title">Notas clínicas</div>
+      <div class="card" style="padding:16px">
+        <div style="font-size:13px;color:var(--text-secondary);margin-bottom:10px;padding:10px;background:var(--bg);border-radius:8px;line-height:1.5">
+          <strong>04/03:</strong> Dolor nocturno persistente. Valorar ajuste de pregabalina a 150mg. Solicitar RMN control si no mejora en 7 días.
+        </div>
+        <textarea class="doc-notes-area" placeholder="Añadir nota clínica..."></textarea>
+        <button class="doc-note-btn" onclick="showToast('✓ Nota guardada correctamente')">Guardar nota</button>
+      </div>
+    </div>
+
+    <!-- Doctor: Analytics -->
+    <div class="page" id="d-analytics">
+      <div class="section-title">Panel general</div>
+      <div class="quick-stats">
+        <div class="stat-card">
+          <div class="stat-icon">👥</div>
+          <div class="stat-value">6</div>
+          <div class="stat-label">Pacientes activos</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🚨</div>
+          <div class="stat-value" style="color:var(--danger)">2</div>
+          <div class="stat-label">Alertas hoy</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📊</div>
+          <div class="stat-value">4.1</div>
+          <div class="stat-label">Dolor medio global</div>
+          <div class="stat-change good">↓ 0.8 vs mes anterior</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💊</div>
+          <div class="stat-value">79%</div>
+          <div class="stat-label">Adherencia media</div>
+          <div class="stat-change good">↑ 6%</div>
+        </div>
+      </div>
+
+      <div class="section-title">Distribución de dolor</div>
+      <div class="card" style="padding:16px">
+        <div style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+            <span style="font-weight:600">🟢 Leve (0-3)</span><span style="font-weight:700;color:var(--success)">2 pacientes</span>
+          </div>
+          <div class="adherence-bar"><div class="adherence-fill" style="width:33%;background:var(--success)"></div></div>
+        </div>
+        <div style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+            <span style="font-weight:600">🟡 Moderado (4-6)</span><span style="font-weight:700;color:var(--warning)">3 pacientes</span>
+          </div>
+          <div class="adherence-bar"><div class="adherence-fill" style="width:50%;background:var(--warning)"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+            <span style="font-weight:600">🔴 Severo (7-10)</span><span style="font-weight:700;color:var(--danger)">1 paciente</span>
+          </div>
+          <div class="adherence-bar"><div class="adherence-fill" style="width:17%;background:var(--danger)"></div></div>
+        </div>
+      </div>
+
+      <div class="section-title">Ranking adherencia</div>
+      <div class="card" style="padding:12px 16px">
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)">
+          <span style="font-size:16px">🥇</span>
+          <span style="flex:1;font-size:14px;font-weight:600">Pedro García</span>
+          <span style="font-size:14px;font-weight:700;color:var(--success)">95%</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)">
+          <span style="font-size:16px">🥈</span>
+          <span style="flex:1;font-size:14px;font-weight:600">Carlos Martínez</span>
+          <span style="font-size:14px;font-weight:700;color:var(--success)">87%</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)">
+          <span style="font-size:16px">🥉</span>
+          <span style="flex:1;font-size:14px;font-weight:600">Lucía Moreno</span>
+          <span style="font-size:14px;font-weight:700;color:var(--blue)">82%</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 0">
+          <span style="font-size:16px;opacity:0.4">4</span>
+          <span style="flex:1;font-size:14px;font-weight:600">Ana Rodríguez</span>
+          <span style="font-size:14px;font-weight:700;color:var(--warning)">61%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Doctor: Profile -->
+    <div class="page" id="d-profile">
+      <div class="card" style="text-align:center;padding:28px">
+        <div class="avatar doctor-av" style="width:64px;height:64px;font-size:24px;margin:0 auto 12px">MF</div>
+        <div style="font-size:18px;font-weight:800">Dr. Miguel Fernández</div>
+        <div style="font-size:13px;color:var(--text-secondary)">Rehabilitación · Hospital La Paz</div>
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:center">
+          <span class="detail-tag">Nº Col. 281234</span>
+          <span class="detail-tag">Madrid</span>
+        </div>
+      </div>
+      <div class="section-title">Exportar datos</div>
+      <div class="card" style="padding:4px 16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="showToast('📄 Generando PDF...')">
+          <span style="font-size:14px;font-weight:500">📄 Informe mensual PDF</span>
+          <span style="font-size:18px">→</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="showToast('📊 Exportando CSV...')">
+          <span style="font-size:14px;font-weight:500">📊 Exportar datos CSV</span>
+          <span style="font-size:18px">→</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;cursor:pointer" onclick="showToast('🔗 Enlace copiado')">
+          <span style="font-size:14px;font-weight:500">🔗 Compartir con colega</span>
+          <span style="font-size:18px">→</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Doctor Nav -->
+  <div class="nav" id="doctorNav">
+    <button class="nav-item active" onclick="navTo('d-patients', this, 'doctorNav')">
+      <span class="nav-icon">👥</span><span class="nav-label">Pacientes</span>
+    </button>
+    <button class="nav-item" onclick="navTo('d-analytics', this, 'doctorNav')">
+      <span class="nav-icon">📊</span><span class="nav-label">Analítica</span>
+    </button>
+    <button class="nav-item" onclick="navTo('d-profile', this, 'doctorNav')">
+      <span class="nav-icon">⚙️</span><span class="nav-label">Ajustes</span>
+    </button>
+  </div>
+</div>
+
+<script>
+// ===== APP STATE =====
+let currentRole = null;
+let entryCount = 0;
+
+// ===== SPLASH & ROLE =====
+setTimeout(() => {
+  document.getElementById('splash').classList.add('hide');
+  setTimeout(() => {
+    document.getElementById('splash').style.display = 'none';
+    document.getElementById('roleSelect').style.display = 'flex';
+  }, 600);
+}, 2200);
+
+function selectRole(role) {
+  currentRole = role;
+  document.getElementById('roleSelect').classList.add('hide');
+  setTimeout(() => {
+    document.getElementById('roleSelect').style.display = 'none';
+    if (role === 'patient') {
+      document.getElementById('patientApp').classList.add('active');
+      initPatientCharts();
+    } else {
+      document.getElementById('doctorApp').classList.add('active');
+      initDoctorCharts();
+    }
+  }, 400);
+  updateGreetings();
+}
+
+function switchRole() {
+  document.getElementById('patientApp').classList.remove('active');
+  document.getElementById('doctorApp').classList.remove('active');
+  if (currentRole === 'patient') {
+    currentRole = 'doctor';
+    document.getElementById('doctorApp').classList.add('active');
+    initDoctorCharts();
+  } else {
+    currentRole = 'patient';
+    document.getElementById('patientApp').classList.add('active');
+    initPatientCharts();
+  }
+}
+
+function updateGreetings() {
+  const h = new Date().getHours();
+  const g = h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches';
+  document.getElementById('patientGreeting').textContent = g;
+  document.getElementById('doctorGreeting').textContent = g;
+}
+
+// ===== NAVIGATION =====
+function navTo(pageId, btn, navId) {
+  // Hide all pages in current app
+  const app = btn.closest('.app');
+  app.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+
+  // Update nav
+  document.getElementById(navId).querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ===== PAIN INPUT =====
+function updatePain(val) {
+  document.getElementById('painNumber').textContent = val;
+  const label = document.getElementById('painLabel');
+  if (val <= 3) { label.textContent = 'Dolor leve'; label.className = 'pain-label low'; }
+  else if (val <= 6) { label.textContent = 'Dolor moderado'; label.className = 'pain-label mid'; }
+  else { label.textContent = 'Dolor severo'; label.className = 'pain-label high'; }
+}
+
+function toggleZone(el) { el.classList.toggle('selected'); }
+function togglePainType(el) { el.classList.toggle('selected'); }
+
+function selectMood(btn) {
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+function toggleMed(btn) {
+  btn.classList.toggle('taken');
+  btn.textContent = btn.classList.contains('taken') ? '✓' : '';
+}
+
+function switchTab(tabBtn, sectionId) {
+  tabBtn.closest('.tabs').querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  tabBtn.classList.add('active');
+  document.getElementById('med-section').style.display = sectionId === 'med-section' ? 'block' : 'none';
+  document.getElementById('ex-section').style.display = sectionId === 'ex-section' ? 'block' : 'none';
+}
+
+function submitEntry() {
+  entryCount++;
+  const pain = document.getElementById('painSlider').value;
+  const zones = [...document.querySelectorAll('.body-zone.selected')].map(z => z.textContent.trim());
+  const types = [...document.querySelectorAll('.pain-type.selected')].map(t => t.textContent);
+  showToast(`✓ Registrado: dolor ${pain}/10 · ${zones.join(', ')} · ${types.join(', ')}`);
+  document.getElementById('patientNotes').value = '';
+}
+
+// ===== DOCTOR DETAIL =====
+const patients = {
+  carlos: { name:'Carlos Martínez', initials:'CM', age:'56 años · Varón · 82kg', tag1:'Hernia L4-L5', tag2:'Post-quirúrgico', pain:'6.2', adh:'87%', ex:'71%', color:'#DC2626,#B91C1C', data:[5,4,6,5,7,8,6] },
+  ana: { name:'Ana Rodríguez', initials:'AR', age:'62 años · Mujer · 71kg', tag1:'Prótesis rodilla', tag2:'Semana 6', pain:'4.1', adh:'61%', ex:'43%', color:'#F59E0B,#D97706', data:[5,5,4,4,4,3,4] },
+  pedro: { name:'Pedro García', initials:'PG', age:'34 años · Varón · 78kg', tag1:'Esguince tobillo', tag2:'Grado II', pain:'2.8', adh:'95%', ex:'86%', color:'#10B981,#059669', data:[5,4,4,3,3,2,3] },
+  lucia: { name:'Lucía Moreno', initials:'LM', age:'45 años · Mujer · 63kg', tag1:'Cervicalgia', tag2:'Crónica', pain:'3.1', adh:'82%', ex:'79%', color:'#3B82F6,#2563EB', data:[4,3,3,3,4,3,3] },
+  marcos: { name:'Marcos Ruiz', initials:'MR', age:'51 años · Varón · 88kg', tag1:'Hombro congelado', tag2:'Fase 2', pain:'2.3', adh:'78%', ex:'71%', color:'#8B5CF6,#7C3AED', data:[4,3,3,2,2,2,3] },
+  elena: { name:'Elena López', initials:'EL', age:'39 años · Mujer · 58kg', tag1:'Fascitis plantar', tag2:'Bilateral', pain:'5.0', adh:'73%', ex:'57%', color:'#EC4899,#DB2777', data:[4,5,5,6,5,5,5] }
+};
+
+function showPatientDetail(id) {
+  const p = patients[id];
+  document.getElementById('detailAvatar').textContent = p.initials;
+  document.getElementById('detailAvatar').style.background = `linear-gradient(135deg,${p.color})`;
+  document.getElementById('detailName').textContent = p.name;
+  document.getElementById('detailMeta').textContent = p.age;
+  document.getElementById('detailTag1').textContent = p.tag1;
+  document.getElementById('detailTag2').textContent = p.tag2;
+  document.getElementById('detailPain').textContent = p.pain;
+  document.getElementById('detailAdherence').textContent = p.adh;
+  document.getElementById('detailExercise').textContent = p.ex;
+
+  // Color code pain
+  const painVal = parseFloat(p.pain);
+  const painEl = document.getElementById('detailPain');
+  painEl.style.color = painVal > 6 ? 'var(--danger)' : painVal > 4 ? 'var(--warning)' : 'var(--success)';
+
+  drawChart('doctorPainChart', 'doctorChartLabels', p.data);
+
+  document.getElementById('d-patients').classList.remove('active');
+  document.getElementById('d-detail').classList.add('active');
+}
+
+function backToList() {
+  document.getElementById('d-detail').classList.remove('active');
+  document.getElementById('d-patients').classList.add('active');
+}
+
+// ===== CHARTS =====
+function drawChart(svgId, labelsId, data) {
+  const svg = document.getElementById(svgId);
+  const days = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+  const w = 350, h = 160, pad = 20;
+  const barW = 30, gap = (w - pad*2 - barW*7) / 6;
+
+  let html = '';
+  // Grid lines
+  for (let i = 0; i <= 10; i += 2) {
+    const y = h - pad - (i/10) * (h - pad*2);
+    html += `<line x1="${pad}" y1="${y}" x2="${w-pad}" y2="${y}" stroke="#E5E7EB" stroke-width="0.5" stroke-dasharray="4"/>`;
+    html += `<text x="${pad-4}" y="${y+4}" font-size="9" fill="#9CA3AF" text-anchor="end">${i}</text>`;
+  }
+
+  data.forEach((val, i) => {
+    const x = pad + i * (barW + gap);
+    const barH = (val/10) * (h - pad*2);
+    const y = h - pad - barH;
+    const color = val <= 3 ? '#10B981' : val <= 6 ? '#F59E0B' : '#DC2626';
+    html += `<rect class="chart-bar" x="${x}" y="${y}" width="${barW}" height="${barH}" fill="${color}" opacity="0.85" rx="4">
+      <animate attributeName="height" from="0" to="${barH}" dur="0.6s" fill="freeze"/>
+      <animate attributeName="y" from="${h-pad}" to="${y}" dur="0.6s" fill="freeze"/>
+    </rect>`;
+    html += `<text x="${x + barW/2}" y="${y-6}" font-size="11" font-weight="700" fill="${color}" text-anchor="middle">${val}</text>`;
+  });
+
+  svg.innerHTML = html;
+  document.getElementById(labelsId).innerHTML = days.map(d => `<span>${d}</span>`).join('');
+}
+
+function initPatientCharts() {
+  drawChart('painChart', 'chartLabels', [5, 4, 6, 5, 7, 3, 4]);
+}
+
+function initDoctorCharts() {
+  // Charts initialized on patient detail view
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
